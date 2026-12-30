@@ -3,6 +3,16 @@ import 'package:flutter/material.dart';
 const String studentId = '2415051057';
 const String studentName = 'Ni Kadek Intan Lestari Dewi';
 
+const List<String> courseSkills = [
+  'Flutter Layout',
+  'MediaQuery',
+  'LayoutBuilder',
+  'Responsive UI',
+  'Dart',
+  'Git Workflow',
+  'UI/UX Design',
+];
+
 void main() {
   runApp(const CourseExplorerApp());
 }
@@ -24,8 +34,15 @@ class CourseExplorerApp extends StatelessWidget {
   }
 }
 
-class CourseExplorerPage extends StatelessWidget {
+class CourseExplorerPage extends StatefulWidget {
   const CourseExplorerPage({super.key});
+
+  @override
+  State<CourseExplorerPage> createState() => _CourseExplorerPageState();
+}
+
+class _CourseExplorerPageState extends State<CourseExplorerPage> {
+  bool showPlainRowComparison = false;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +53,17 @@ class CourseExplorerPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Course Explorer'),
         actions: [
+          IconButton(
+            tooltip: 'Bandingkan Row biasa vs Wrap',
+            icon: Icon(
+              showPlainRowComparison
+                  ? Icons.view_quilt
+                  : Icons.compare_arrows,
+            ),
+            onPressed: () {
+              setState(() => showPlainRowComparison = !showPlainRowComparison);
+            },
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
@@ -51,12 +79,21 @@ class CourseExplorerPage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final content = _CourseExplorerBody(
+              maxWidth: constraints.maxWidth,
+              showPlainRowComparison: showPlainRowComparison,
+            );
+
             if (constraints.maxWidth < 600) {
-              return const CompactLayout();
+              return SingleChildScrollView(
+                child: CompactLayout(child: content),
+              );
             } else if (constraints.maxWidth < 840) {
-              return const MediumLayout();
+              return SingleChildScrollView(
+                child: MediumLayout(child: content),
+              );
             } else {
-              return const ExpandedLayout();
+              return ExpandedLayout(child: content);
             }
           },
         ),
@@ -65,27 +102,141 @@ class CourseExplorerPage extends StatelessWidget {
   }
 }
 
+class _CourseExplorerBody extends StatelessWidget {
+  const _CourseExplorerBody({
+    required this.maxWidth,
+    required this.showPlainRowComparison,
+  });
+
+  final double maxWidth;
+  final bool showPlainRowComparison;
+
+  @override
+  Widget build(BuildContext context) {
+    final tier = maxWidth < 600
+        ? 'Compact (< 600)'
+        : maxWidth < 840
+            ? 'Medium (600–839)'
+            : 'Expanded (>= 840)';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: _buildPanel(
+                title: 'Panel Utama (flex: 2)',
+                subtitle: '$studentId - $studentName',
+                color: Colors.indigo.shade50,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 1,
+              child: _buildPanel(
+                title: 'Ringkasan (flex: 1)',
+                subtitle: tier,
+                color: Colors.amber.shade100,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Skills (Wrap)',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: courseSkills.map((skill) => Chip(label: Text(skill))).toList(),
+        ),
+        if (showPlainRowComparison) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Perbandingan Row Biasa (tanpa Wrap)',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: courseSkills
+                  .map(
+                    (skill) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Chip(label: Text(skill)),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildPanel({
+    required String title,
+    required String subtitle,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text(subtitle),
+        ],
+      ),
+    );
+  }
+}
+
 class CompactLayout extends StatelessWidget {
-  const CompactLayout({super.key});
+  const CompactLayout({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Chip(label: Text('Compact Layout')),
+        const SizedBox(height: 12),
+        child,
+      ],
+    );
+  }
+}
+
+class MediumLayout extends StatelessWidget {
+  const MediumLayout({super.key, required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: Colors.amber.shade100,
-      child: const Padding(
-        padding: EdgeInsets.all(16),
+      color: Colors.teal.shade50,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Chip(label: Text('Compact (< 600)')),
-            SizedBox(height: 12),
-            Text(
-              '$studentId - $studentName',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 8),
-            Text('Perbedaan visual: 1 kolom vertikal ringkas untuk layar ponsel.'),
+            const Chip(label: Text('Medium Layout')),
+            const SizedBox(height: 12),
+            child,
           ],
         ),
       ),
@@ -93,53 +244,10 @@ class CompactLayout extends StatelessWidget {
   }
 }
 
-class MediumLayout extends StatelessWidget {
-  const MediumLayout({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 2,
-          child: Card(
-            color: Colors.teal.shade50,
-            child: const Padding(
-              padding: EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Chip(label: Text('Medium (600–839)')),
-                  SizedBox(height: 12),
-                  Text(
-                    '$studentId - $studentName',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Card(
-            child: const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Perbedaan visual: 2 kolom asimetris untuk tablet kecil / layar sedang.',
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class ExpandedLayout extends StatelessWidget {
-  const ExpandedLayout({super.key});
+  const ExpandedLayout({super.key, required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -147,44 +255,32 @@ class ExpandedLayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 260,
+          width: 240,
           child: NavigationRail(
             selectedIndex: 0,
             extended: true,
             destinations: const [
               NavigationRailDestination(
-                icon: Icon(Icons.explore),
-                label: Text('Overview'),
+                icon: Icon(Icons.dashboard),
+                label: Text('Explorer'),
               ),
               NavigationRailDestination(
-                icon: Icon(Icons.menu_book),
-                label: Text('Modules'),
+                icon: Icon(Icons.psychology),
+                label: Text('Skills'),
               ),
             ],
           ),
         ),
         const SizedBox(width: 16),
         Expanded(
-          child: Card(
-            color: Colors.indigo.shade50,
-            child: const Padding(
-              padding: EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Chip(label: Text('Expanded (>= 840)')),
-                  SizedBox(height: 12),
-                  Text(
-                    '$studentId - $studentName',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Perbedaan visual: NavigationRail di sisi kiri + panel konten lebar.',
-                  ),
-                ],
-              ),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Chip(label: Text('Expanded Layout')),
+                const SizedBox(height: 12),
+                child,
+              ],
             ),
           ),
         ),
