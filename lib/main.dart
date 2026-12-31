@@ -44,7 +44,7 @@ const List> sampleCourses = [
   {
     'code': 'PTI-504',
     'title': 'Basis Data & PostgreSQL RPC',
-    credits': 3,
+    'credits': 3,
     'level': 'Inti',
     'status': 'Aktif',
     'summary':
@@ -53,7 +53,7 @@ const List> sampleCourses = [
   {
     'code': 'PTI-505',
     'title': 'Design Thinking & Validasi Produk',
-    credits': 2,
+    'credits': 2,
     'level': 'Studio',
     'status': 'Review',
     'summary':
@@ -62,7 +62,7 @@ const List> sampleCourses = [
   {
     'code': 'PTI-506',
     'title': 'Jaringan Komputer & Survey Wi-Fi',
-    credits': 3,
+    'credits': 3,
     'level': 'Praktikum',
     'status': 'Terjadwal',
     'summary':
@@ -107,14 +107,43 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   bool showPlainRowComparison = false;
   int selectedNavIndex = 0;
+  final Set<String> favoriteCourseCodes = {};
 
-  void _openDetail(BuildContext context, Map<String, dynamic> course) {
-    Navigator.push(
+  Future<void> _openDetail(
+    BuildContext context,
+    Map<String, dynamic> course,
+  ) async {
+    final code = course['code']?.toString() ?? '';
+    final title = course['title']?.toString() ?? 'Course';
+    final isAlreadyFavorite = favoriteCourseCodes.contains(code);
+
+    final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => CourseDetailPage(course: course),
+        builder: (_) => CourseDetailPage(
+          course: course,
+          isFavorite: isAlreadyFavorite,
+        ),
       ),
     );
+
+    if (!context.mounted) return;
+
+    if (result == true) {
+      setState(() {
+        if (code.isNotEmpty) {
+          favoriteCourseCodes.add(code);
+        }
+      });
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('$code - $title ditambahkan ke Favorite.'),
+          ),
+        );
+    }
   }
 
   @override
@@ -176,6 +205,7 @@ class _HomePageState extends State<HomePage> {
                     maxWidth: maxWidth,
                     columns: columns,
                     showPlainRowComparison: showPlainRowComparison,
+                    favoriteCourseCodes: favoriteCourseCodes,
                     onOpenDetail: (course) => _openDetail(context, course),
                   );
 
@@ -219,10 +249,12 @@ class _HomePageState extends State<HomePage> {
 
 class CourseDetailPage extends StatelessWidget {
   final Map<String, dynamic> course;
+  final bool isFavorite;
 
   const CourseDetailPage({
     super.key,
     required this.course,
+    this.isFavorite = false,
   });
 
   @override
@@ -272,10 +304,25 @@ class CourseDetailPage extends StatelessWidget {
                   Text(summary),
                 ],
                 const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back),
-                  label: const Text('Kembali (Navigator.pop)'),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => Navigator.pop(context, true),
+                      icon: Icon(
+                        isFavorite ? Icons.star : Icons.star_border,
+                      ),
+                      label: Text(
+                        isFavorite ? 'Sudah di Favorite' : 'Pilih / Favorite',
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.pop(context, false),
+                      icon: const Icon(Icons.arrow_back),
+                      label: const Text('Kembali'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -291,12 +338,14 @@ class _CourseExplorerBody extends StatelessWidget {
     required this.maxWidth,
     required this.columns,
     required this.showPlainRowComparison,
+    required this.favoriteCourseCodes,
     required this.onOpenDetail,
   });
 
   final double maxWidth;
   final int columns;
   final bool showPlainRowComparison;
+  final Set<String> favoriteCourseCodes;
   final ValueChanged> onOpenDetail;
 
   @override
@@ -328,7 +377,8 @@ class _CourseExplorerBody extends StatelessWidget {
                     flex: 1,
                     child: _buildPanel(
                       title: 'Breakpoint (flex: 1)',
-                      subtitle: tier,
+                      subtitle:
+                          '$tier · Fav: ${favoriteCourseCodes.length}',
                       color: Colors.amber.shade100,
                     ),
                   ),
@@ -393,8 +443,10 @@ class _CourseExplorerBody extends StatelessWidget {
           delegate: SliverChildBuilderDelegate(
             (context, index) {
               final course = sampleCourses[index];
+              final code = course['code']?.toString() ?? '';
               return CourseCard(
                 course: course,
+                isFavorite: favoriteCourseCodes.contains(code),
                 onTap: () => onOpenDetail(course),
               );
             },
@@ -432,10 +484,12 @@ class CourseCard extends StatelessWidget {
   const CourseCard({
     super.key,
     required this.course,
+    required this.isFavorite,
     required this.onTap,
   });
 
   final Map<String, dynamic> course;
+  final bool isFavorite;
   final VoidCallback onTap;
 
   @override
@@ -461,9 +515,22 @@ class CourseCard extends StatelessWidget {
                     label: Text(code),
                     visualDensity: VisualDensity.compact,
                   ),
-                  Text(
-                    '$credits SKS',
-                    style: Theme.of(context).textTheme.labelLarge,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isFavorite) ...[
+                        Icon(
+                          Icons.star,
+                          size: 18,
+                          color: Colors.amber.shade700,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        '$credits SKS',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ],
                   ),
                 ],
               ),
