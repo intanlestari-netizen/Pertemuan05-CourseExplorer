@@ -88,28 +88,39 @@ class CourseExplorerApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
       ),
-      home: const CourseExplorerPage(),
+      home: const HomePage(),
     );
   }
 }
 
-class CourseExplorerPage extends StatefulWidget {
-  const CourseExplorerPage({super.key});
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
 
   @override
-  State<CourseExplorerPage> createState() => _CourseExplorerPageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
-class _CourseExplorerPageState extends State<CourseExplorerPage> {
+class _HomePageState extends State<HomePage> {
   bool showPlainRowComparison = false;
-  int selectedRailIndex = 0;
+  int selectedNavIndex = 0;
+
+  void _openDetail(BuildContext context, Course course) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DetailPage(course: course),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final orientation = MediaQuery.of(context).orientation;
+    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         toolbarHeight: 68,
         title: const Column(
@@ -123,17 +134,20 @@ class _CourseExplorerPageState extends State<CourseExplorerPage> {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Bandingkan Row biasa vs Wrap',
-            icon: Icon(
-              showPlainRowComparison
-                  ? Icons.view_quilt
-                  : Icons.compare_arrows,
+          if (selectedNavIndex == 0)
+            IconButton(
+              tooltip: 'Bandingkan Row biasa vs Wrap',
+              icon: Icon(
+                showPlainRowComparison
+                    ? Icons.view_quilt
+                    : Icons.compare_arrows,
+              ),
+              onPressed: () {
+                setState(
+                  () => showPlainRowComparison = !showPlainRowComparison,
+                );
+              },
             ),
-            onPressed: () {
-              setState(() => showPlainRowComparison = !showPlainRowComparison);
-            },
-          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
@@ -151,26 +165,107 @@ class _CourseExplorerPageState extends State<CourseExplorerPage> {
           builder: (context, constraints) {
             final maxWidth = constraints.maxWidth;
             final columns = columnsFor(maxWidth);
-            final content = _CourseExplorerBody(
-              maxWidth: maxWidth,
-              columns: columns,
-              showPlainRowComparison: showPlainRowComparison,
-            );
+
+            final activeContent = selectedNavIndex == 1
+                ? ProfileFormSection(keyboardInset: keyboardInset)
+                : _CourseExplorerBody(
+                    maxWidth: maxWidth,
+                    columns: columns,
+                    showPlainRowComparison: showPlainRowComparison,
+                    onOpenDetail: (course) => _openDetail(context, course),
+                  );
 
             if (maxWidth < 600) {
-              return CompactLayout(child: content);
+              return CompactLayout(child: activeContent);
             } else if (maxWidth < 840) {
-              return MediumLayout(child: content);
+              return MediumLayout(child: activeContent);
             } else {
               return ExpandedLayout(
-                selectedIndex: selectedRailIndex,
+                selectedIndex: selectedNavIndex,
                 onDestinationSelected: (i) {
-                  setState(() => selectedRailIndex = i);
+                  setState(() => selectedNavIndex = i);
                 },
-                child: content,
+                child: activeContent,
               );
             }
           },
+        ),
+      ),
+      bottomNavigationBar: size.width < 840
+          ? NavigationBar(
+              selectedIndex: selectedNavIndex,
+              onDestinationSelected: (i) {
+                setState(() => selectedNavIndex = i);
+              },
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.grid_view),
+                  label: 'Catalog',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  label: 'Profil',
+                ),
+              ],
+            )
+          : null,
+    );
+  }
+}
+
+class DetailPage extends StatelessWidget {
+  const DetailPage({super.key, required this.course});
+
+  final Course course;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Detail · ${course.code}'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$studentId - $studentName',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  course.title,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Chip(label: Text('Kode: ${course.code}')),
+                    Chip(label: Text('SKS: ${course.credits}')),
+                    Chip(label: Text('Kategori: ${course.level}')),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Halaman ini berada di atas navigation stack setelah Navigator.push(). '
+                  'Tombol back di AppBar maupun tombol di bawah sama-sama menjalankan Navigator.pop().',
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Kembali (Navigator.pop)'),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -182,11 +277,13 @@ class _CourseExplorerBody extends StatelessWidget {
     required this.maxWidth,
     required this.columns,
     required this.showPlainRowComparison,
+    required this.onOpenDetail,
   });
 
   final double maxWidth;
   final int columns;
   final bool showPlainRowComparison;
+  final ValueChanged<Course> onOpenDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -222,6 +319,12 @@ class _CourseExplorerBody extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: () => onOpenDetail(sampleCourses.first),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Buka Detail'),
               ),
               const SizedBox(height: 16),
               Text(
@@ -271,10 +374,16 @@ class _CourseExplorerBody extends StatelessWidget {
             crossAxisCount: columns,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            mainAxisExtent: 148,
+            mainAxisExtent: 154,
           ),
           delegate: SliverChildBuilderDelegate(
-            (context, index) => CourseCard(course: sampleCourses[index]),
+            (context, index) {
+              final course = sampleCourses[index];
+              return CourseCard(
+                course: course,
+                onTap: () => onOpenDetail(course),
+              );
+            },
             childCount: sampleCourses.length,
           ),
         ),
@@ -306,51 +415,189 @@ class _CourseExplorerBody extends StatelessWidget {
 }
 
 class CourseCard extends StatelessWidget {
-  const CourseCard({super.key, required this.course});
+  const CourseCard({
+    super.key,
+    required this.course,
+    required this.onTap,
+  });
 
   final Course course;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Chip(
-                  label: Text(course.code),
-                  visualDensity: VisualDensity.compact,
-                ),
-                Text(
-                  '${course.credits} SKS',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: Text(
-                course.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Chip(
+                    label: Text(course.code),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  Text(
+                    '${course.credits} SKS',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: Text(
+                  course.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              course.level,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+              Text(
+                course.level,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class ProfileFormSection extends StatefulWidget {
+  const ProfileFormSection({super.key, required this.keyboardInset});
+
+  final double keyboardInset;
+
+  @override
+  State<ProfileFormSection> createState() => _ProfileFormSectionState();
+}
+
+class _ProfileFormSectionState extends State<ProfileFormSection> {
+  final _nameController = TextEditingController(text: studentName);
+  final _nimController = TextEditingController(text: studentId);
+  final _emailController = TextEditingController(
+    text: 'intan.lestari@student.undiksha.ac.id',
+  );
+  final _trackController = TextEditingController(text: 'Multimedia');
+  final _notesController = TextEditingController();
+  bool _useScrollView = true;
+  String? _statusMessage;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _nimController.dispose();
+    _emailController.dispose();
+    _trackController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  Widget _buildFormColumn() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Gunakan SingleChildScrollView'),
+          subtitle: const Text(
+            'Matikan untuk menguji overflow saat tinggi melebihi layar',
+          ),
+          value: _useScrollView,
+          onChanged: (value) => setState(() => _useScrollView = value),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '$studentId - $studentName',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _nameController,
+          decoration: const InputDecoration(
+            labelText: 'Nama Lengkap',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _nimController,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'NIM',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(
+            labelText: 'Email Kampus',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _trackController,
+          decoration: const InputDecoration(
+            labelText: 'Peminatan / Fokus',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _notesController,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'Catatan Belajar / Catatan Keyboard',
+            alignLabelWithHint: true,
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () {
+              setState(() {
+                _statusMessage =
+                    'Tersimpan: ${_nimController.text} - ${_nameController.text}';
+              });
+            },
+            child: const Text('Simpan Profil'),
+          ),
+        ),
+        if (_statusMessage != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            _statusMessage!,
+            style: TextStyle(color: Colors.indigo.shade700),
+          ),
+        ],
+        const SizedBox(height: 120),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_useScrollView) {
+      return _buildFormColumn();
+    }
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: widget.keyboardInset + 24),
+      child: _buildFormColumn(),
     );
   }
 }
@@ -426,8 +673,8 @@ class ExpandedLayout extends StatelessWidget {
                 label: Text('Catalog'),
               ),
               NavigationRailDestination(
-                icon: Icon(Icons.psychology),
-                label: Text('Skills'),
+                icon: Icon(Icons.person_outline),
+                label: Text('Profil'),
               ),
             ],
           ),
