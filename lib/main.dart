@@ -13,57 +13,61 @@ const List<String> courseSkills = [
   'UI/UX Design',
 ];
 
-class Course {
-  const Course({
-    required this.code,
-    required this.title,
-    required this.credits,
-    required this.level,
-  });
-
-  final String code;
-  final String title;
-  final int credits;
-  final String level;
-}
-
-const List<Course> sampleCourses = [
-  Course(
-    code: 'PTI-501',
-    title: 'Pemrograman Mobile & Responsive UI',
-    credits: 3,
-    level: 'Inti',
-  ),
-  Course(
-    code: 'PTI-502',
-    title: 'Multimedia Interaktif & Animasi',
-    credits: 3,
-    level: 'Peminatan',
-  ),
-  Course(
-    code: 'PTI-503',
-    title: 'Sistem Komputer & Arsitektur',
-    credits: 2,
-    level: 'Dasar',
-  ),
-  Course(
-    code: 'PTI-504',
-    title: 'Basis Data & PostgreSQL RPC',
-    credits: 3,
-    level: 'Inti',
-  ),
-  Course(
-    code: 'PTI-505',
-    title: 'Design Thinking & Validasi Produk',
-    credits: 2,
-    level: 'Studio',
-  ),
-  Course(
-    code: 'PTI-506',
-    title: 'Jaringan Komputer & Survey Wi-Fi',
-    credits: 3,
-    level: 'Praktikum',
-  ),
+const List> sampleCourses = [
+  {
+    'code': 'PTI-501',
+    'title': 'Pemrograman Mobile & Responsive UI',
+    'credits': 3,
+    'level': 'Inti',
+    'status': 'Aktif',
+    'summary':
+        'Merancang antarmuka adaptif dengan MediaQuery, LayoutBuilder, GridView, dan navigasi stack.',
+  },
+  {
+    'code': 'PTI-502',
+    'title': 'Multimedia Interaktif & Animasi',
+    'credits': 3,
+    'level': 'Peminatan',
+    'status': 'Berjalan',
+    'summary':
+        'Mengembangkan media pembelajaran interaktif serta aset visual 2D/3D untuk kebutuhan kelas.',
+  },
+  {
+    'code': 'PTI-503',
+    'title': 'Sistem Komputer & Arsitektur',
+    'credits': 2,
+    'level': 'Dasar',
+    'status': 'Selesai Modul',
+    'summary':
+        'Memahami komponen perangkat keras, alur instruksi, dan keterkaitan dengan sistem operasi.',
+  },
+  {
+    'code': 'PTI-504',
+    'title': 'Basis Data & PostgreSQL RPC',
+    credits': 3,
+    'level': 'Inti',
+    'status': 'Aktif',
+    'summary':
+        'Pemodelan relasional, transaksi, dan integrasi query terstruktur pada aplikasi.',
+  },
+  {
+    'code': 'PTI-505',
+    'title': 'Design Thinking & Validasi Produk',
+    credits': 2,
+    'level': 'Studio',
+    'status': 'Review',
+    'summary':
+        'Iterasi prototipe, pengujian pengguna, dan penyelarasan solusi dengan masalah nyata.',
+  },
+  {
+    'code': 'PTI-506',
+    'title': 'Jaringan Komputer & Survey Wi-Fi',
+    credits': 3,
+    'level': 'Praktikum',
+    'status': 'Terjadwal',
+    'summary':
+        'Observasi topologi, konfigurasi perangkat, dan analisis cakupan sinyal nirkabel.',
+  },
 ];
 
 int columnsFor(double width) {
@@ -104,11 +108,11 @@ class _HomePageState extends State<HomePage> {
   bool showPlainRowComparison = false;
   int selectedNavIndex = 0;
 
-  void _openDetail(BuildContext context, Course course) {
+  void _openDetail(BuildContext context, Map<String, dynamic> course) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => DetailPage(course: course),
+        builder: (_) => CourseDetailPage(course: course),
       ),
     );
   }
@@ -213,16 +217,26 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class DetailPage extends StatelessWidget {
-  const DetailPage({super.key, required this.course});
+class CourseDetailPage extends StatelessWidget {
+  final Map<String, dynamic> course;
 
-  final Course course;
+  const CourseDetailPage({
+    super.key,
+    required this.course,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final code = course['code']?.toString() ?? '-';
+    final title = course['title']?.toString() ?? 'Tanpa Judul';
+    final credits = course['credits']?.toString() ?? '-';
+    final status = course['status']?.toString() ?? '-';
+    final level = course['level']?.toString() ?? '-';
+    final summary = course['summary']?.toString() ?? '';
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('Detail · ${course.code}'),
+        title: Text('Detail · $code'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -239,24 +253,24 @@ class DetailPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  course.title,
+                  title,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    Chip(label: Text('Kode: ${course.code}')),
-                    Chip(label: Text('SKS: ${course.credits}')),
-                    Chip(label: Text('Kategori: ${course.level}')),
+                    Chip(label: Text('Kode: $code')),
+                    Chip(label: Text('SKS: $credits')),
+                    Chip(label: Text('Status: $status')),
+                    Chip(label: Text('Kategori: $level')),
                   ],
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Halaman ini berada di atas navigation stack setelah Navigator.push(). '
-                  'Tombol back di AppBar maupun tombol di bawah sama-sama menjalankan Navigator.pop().',
-                ),
+                if (summary.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(summary),
+                ],
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: () => Navigator.pop(context),
@@ -283,7 +297,7 @@ class _CourseExplorerBody extends StatelessWidget {
   final double maxWidth;
   final int columns;
   final bool showPlainRowComparison;
-  final ValueChanged<Course> onOpenDetail;
+  final ValueChanged> onOpenDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -374,7 +388,7 @@ class _CourseExplorerBody extends StatelessWidget {
             crossAxisCount: columns,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            mainAxisExtent: 154,
+            mainAxisExtent: 158,
           ),
           delegate: SliverChildBuilderDelegate(
             (context, index) {
@@ -421,11 +435,16 @@ class CourseCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final Course course;
+  final Map<String, dynamic> course;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final code = course['code']?.toString() ?? '-';
+    final title = course['title']?.toString() ?? 'Tanpa Judul';
+    final credits = course['credits']?.toString() ?? '-';
+    final status = course['status']?.toString() ?? '-';
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -439,11 +458,11 @@ class CourseCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Chip(
-                    label: Text(course.code),
+                    label: Text(code),
                     visualDensity: VisualDensity.compact,
                   ),
                   Text(
-                    '${course.credits} SKS',
+                    '$credits SKS',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ],
@@ -451,7 +470,7 @@ class CourseCard extends StatelessWidget {
               const SizedBox(height: 8),
               Expanded(
                 child: Text(
-                  course.title,
+                  title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -461,7 +480,7 @@ class CourseCard extends StatelessWidget {
                 ),
               ),
               Text(
-                course.level,
+                status,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
